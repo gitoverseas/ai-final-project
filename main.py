@@ -9,6 +9,8 @@
     13주차의 첫 번째 일입니다. 고치기 전에 「명세」부터 복원하세요.
 """
 import csv
+import argparse
+from pathlib import Path
 
 import config
 
@@ -103,7 +105,24 @@ def 분석하고_출력하기(남김, 설정):
         print("전체 평균: 분석할 행이 없습니다")
 
 
-def main():
+def 내보내기(남김, 경로):
+    """과목별 합계, 건수, 최댓값을 CSV로 저장한다."""
+    표 = 묶기(남김)
+    경로 = Path(경로)
+    경로.parent.mkdir(parents=True, exist_ok=True)
+    with 경로.open("w", encoding="utf-8-sig", newline="") as f:
+        writer = csv.writer(f)
+        writer.writerow(["과목", "총공부시간(분)", "건수", "최댓값(분)"])
+        for 과목 in sorted(표):
+            writer.writerow([과목, *표[과목]])
+    return 경로
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(description="공부시간 CSV 정제와 집계")
+    p.add_argument("--subject", help="과목별 찾기: 영어, 수학, 물리, 프로그래밍")
+    p.add_argument("--export", metavar="PATH", help="집계 결과 CSV 경로")
+    args = p.parse_args(argv)
     설정 = config.설정()
     print("=== %s 분석 ===" % 설정["이름"])
 
@@ -116,7 +135,15 @@ def main():
         sum(버림.values()),
         " · ".join("%s %d" % (k, v) for k, v in 버림.items())))
 
+    if args.subject:
+        원하는_과목 = 분류_표준화(args.subject)
+        남김 = [행 for 행 in 남김 if 행[1] == 원하는_과목]
+        if not 남김:
+            p.error("찾는 과목이 없거나 유효한 데이터가 없습니다: " + 원하는_과목)
+        print("검색 과목: " + 원하는_과목)
     분석하고_출력하기(남김, 설정)
+    if args.export:
+        print("CSV 저장:", 내보내기(남김, args.export))
 
 
 if __name__ == "__main__":

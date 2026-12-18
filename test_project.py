@@ -47,3 +47,24 @@ def test_실제_자료_행수와_집계가_일치한다():
     assert len(행들)==102
     assert len(남김)+sum(버림.values())==102
     assert len({n for d,n,v in 남김})==4
+
+
+# 추가 기능 ③/④
+from main import 내보내기, main
+
+
+def test_검색은_지정한_과목만_보여준다(capsys):
+    main(["--subject","English"])
+    out=capsys.readouterr().out
+    assert "검색 과목: 영어" in out
+    assert "[분류별 합계]" in out
+    assert "수학" not in out
+
+
+def test_내보내기_CSV의_합계는_입력과_일치한다(tmp_path):
+    남김, _=정제([{"날짜":"2026-03-01","과목":"영어","시간":"20"}, {"날짜":"2026-03-02","과목":"English","시간":"30"}],config.설정())
+    경로=내보내기(남김,tmp_path/"output"/"summary.csv")
+    import csv
+    with 경로.open(encoding="utf-8-sig",newline="") as f:
+        rows=list(csv.DictReader(f))
+    assert rows==[{"과목":"영어","총공부시간(분)":"50","건수":"2","최댓값(분)":"30"}]
